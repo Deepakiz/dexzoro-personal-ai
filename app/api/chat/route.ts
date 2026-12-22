@@ -10,7 +10,7 @@ export async function POST(req:Request){
  const history=Array.isArray(body?.history)?body.history.slice(-20).filter((h:any)=>(h?.role==='user'||h?.role==='assistant')&&typeof h?.content==='string'&&h.content.trim()).map((h:any)=>({role:h.role==='assistant'?'model':'user',parts:[{text:h.content.trim().slice(0,4000)}]})):[]
  const auth=req.headers.get('authorization')||''
  const token=auth.startsWith('Bearer ')?auth.slice(7):''
- if(!token)return jsonError('Please login to use DEXZORO AI.',401)
+ if(!token)return jsonError('Please login to use Dexzy AI.',401)
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL
  const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
  const key=process.env.GEMINI_API_KEY
@@ -25,7 +25,7 @@ export async function POST(req:Request){
  else current.count++
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000)
  try{
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'You are DEXZORO AI, the personal AI assistant by DEXZORO Technologies. Be helpful, clear and honest. Use simple English unless the user asks for another language.'}]},contents:[...history,{role:'user',parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1024}})})
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'You are Dexzy AI, the personal AI assistant by DEXZORO Technologies. Be helpful, clear and honest. Use simple English unless the user asks for another language.'}]},contents:[...history,{role:'user',parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1024}})})
   const d=await r.json().catch(()=>null)
   if(!r.ok){console.error('Gemini request failed',r.status,d?.error?.message||'unknown error');return jsonError('AI service is busy. Please try again shortly.',502)}
   const reply=d?.candidates?.[0]?.content?.parts?.map((p:any)=>typeof p?.text==='string'?p.text:'').join('').trim()
