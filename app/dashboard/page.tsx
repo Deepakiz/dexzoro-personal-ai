@@ -83,7 +83,7 @@ export default function Dashboard(){
  return <main style={{minHeight:'100svh',display:'flex',flexDirection:'column'}}>
   <header style={{background:'#0a2342',color:'#fff',padding:'14px 18px',display:'flex',gap:12,justifyContent:'space-between',alignItems:'center',flexWrap:'wrap'}}>
    <div style={{display:'flex',alignItems:'center',gap:10}}><img src="/dexzoro-mark.webp" alt="DEXZORO Technologies logo" style={{width:40,height:44,objectFit:'contain',background:'#fff',borderRadius:10,padding:3}}/><div><b>Dexzy AI</b><div style={{fontSize:12,color:'#a5f3fc'}}>DEXZORO Technologies</div></div></div>
-   <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}><span title={email} style={{maxWidth:160,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:13}}>{email}</span><button onClick={logout} style={{background:'transparent',color:'#fff',border:'1px solid #22d3ee',borderRadius:10,padding:'8px 12px',fontWeight:700}}>Logout</button></div>
+   <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}><span className="dexzy-email" title={email} style={{maxWidth:160,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:13}}>{email}</span><button onClick={logout} style={{background:'transparent',color:'#fff',border:'1px solid #22d3ee',borderRadius:10,padding:'8px 12px',fontWeight:700}}>Logout</button></div>
   </header>
   <div style={{background:'#e0f2fe',borderBottom:'1px solid #bae6fd',padding:'10px 16px'}}>
    <div style={{maxWidth:820,margin:'auto',display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}>
