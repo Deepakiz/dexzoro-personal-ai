@@ -1,0 +1,1 @@
+export default function Forgot(){return <main style={{padding:32,maxWidth:420,margin:'auto'}}><h1>Reset password</h1><input placeholder="Email" style={{display:'block',width:'100%',padding:14,margin:'12px 0'}}/><button style={{background:'#0a2342',color:'white',padding:'12px 20px',borderRadius:10}}>Send reset link</button></main>}
