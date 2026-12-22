@@ -1,0 +1,1 @@
+export default function Home(){return <main style={{padding:32}}><h1>DEXZORO Personal AI</h1><p>Your personal AI agent. Chat, memory, files, voice and tools.</p><a href="/dashboard" style={{color:'#22d3ee'}}>Open dashboard</a></main>}
