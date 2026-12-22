@@ -1,4 +1,4 @@
-export const metadata={title:'Dexzy AI',description:'Dexzy AI by DEXZORO Technologies'}
+export const metadata={title:'Dexzy AI',description:'Dexzy AI by DEXZORO Technologies',icons:{icon:'/dexzoro-mark.webp',apple:'/dexzoro-mark.webp'}}
 export const viewport={width:'device-width',initialScale:1,themeColor:'#0a2342'}
 export default function RootLayout({children}:{children:React.ReactNode}){
  return <html lang="en"><body style={{margin:0,fontFamily:'system-ui,-apple-system,Segoe UI,Arial,sans-serif',background:'#f4f7fb',color:'#0a2342'}}>
