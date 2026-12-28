@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { loginNotice, safeNextPath, validateLogin, type LoginErrors, type LoginFields } from '../../lib/auth'
+import { friendlyAuthError, loginNotice, normalizeEmail, pasteIntoValue, safeNextPath, validateLogin, type LoginErrors, type LoginFields } from '../../lib/auth'
 import PasswordField from '../_components/PasswordField'
 
 export default function Login() {
@@ -44,7 +44,7 @@ export default function Login() {
     setLoading(true)
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: fields.email.trim().toLowerCase(),
+        email: normalizeEmail(fields.email),
         password: fields.password,
       })
       if (error) {
@@ -52,11 +52,7 @@ export default function Login() {
         setFields((f) => ({ ...f, password: '' }))
         setHideSignal((s) => s + 1)
         setTouched((t) => ({ ...t, password: false }))
-        setError(
-          /invalid login credentials/i.test(error.message)
-            ? 'Email or password is wrong. Please check and try again, or use Forgot password.'
-            : error.message,
-        )
+        setError(friendlyAuthError(error.message))
         return
       }
       window.location.replace(next)
@@ -95,8 +91,12 @@ export default function Login() {
             required
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={fields.email}
             onChange={(e) => update('email', e.target.value)}
+            onPaste={(e) => { const text = e.clipboardData.getData('text'); if (text !== text.trim() || /[\r\n]/.test(text)) { e.preventDefault(); update('email', pasteIntoValue(fields.email, text, e.currentTarget.selectionStart, e.currentTarget.selectionEnd)) } }}
             onBlur={() => setTouched((t) => ({ ...t, email: true }))}
             aria-invalid={shownError('email') ? true : undefined}
             aria-describedby={shownError('email') ? 'login-email-error' : undefined}
