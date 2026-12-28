@@ -1,10 +1,11 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../lib/supabase'
+import {PROMPT_MODES,type PromptMode} from '../../lib/promptModes'
 type Chat={role:'You'|'Dexzy AI';text:string}
 type Conversation={id:string;title:string;updated_at:string}
 export default function Dashboard(){
- const [msg,setMsg]=useState('');const [chat,setChat]=useState<Chat[]>([]);const [loading,setLoading]=useState(false);const [checking,setChecking]=useState(true);const [email,setEmail]=useState('');const [error,setError]=useState('');const [workspaceId,setWorkspaceId]=useState('');const [conversationId,setConversationId]=useState('');const [conversations,setConversations]=useState<Conversation[]>([]);const [historyLoading,setHistoryLoading]=useState(false);const bottomRef=useRef<HTMLDivElement>(null)
+ const [msg,setMsg]=useState('');const [chat,setChat]=useState<Chat[]>([]);const [loading,setLoading]=useState(false);const [checking,setChecking]=useState(true);const [email,setEmail]=useState('');const [error,setError]=useState('');const [workspaceId,setWorkspaceId]=useState('');const [conversationId,setConversationId]=useState('');const [conversations,setConversations]=useState<Conversation[]>([]);const [historyLoading,setHistoryLoading]=useState(false);const [mode,setMode]=useState<PromptMode>('general');const bottomRef=useRef<HTMLDivElement>(null)
 
  async function loadMessages(id:string){
   if(!supabase||!id)return;setHistoryLoading(true);
@@ -66,7 +67,7 @@ export default function Dashboard(){
    const savedUser=await supabase.from('messages').insert({conversation_id:activeConversation,role:'user',content:m});
    if(savedUser.error)setError('Message sent, but history could not be saved.');
    const {data}=await supabase.auth.getSession();if(!data.session){window.location.replace('/login');return}
-   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({message:m,history:previous.map(c=>({role:c.role==='You'?'user':'assistant',content:c.text}))})});
+   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({message:m,mode,history:previous.map(c=>({role:c.role==='You'?'user':'assistant',content:c.text}))})});
    const d=await r.json().catch(()=>({}));
    if(r.status===401){window.location.replace('/login');return}
    if(!r.ok)throw new Error(d.error||'AI reply failed. Please try again.');
@@ -105,6 +106,7 @@ export default function Dashboard(){
    <div ref={bottomRef}/>
   </section>
   <div style={{position:'sticky',bottom:0,background:'rgba(244,247,251,.96)',borderTop:'1px solid #dbeafe',padding:'12px 16px calc(12px + env(safe-area-inset-bottom))'}}>
+   <div style={{maxWidth:820,margin:'0 auto 10px',display:'flex',gap:8,flexWrap:'wrap'}}>{(Object.keys(PROMPT_MODES) as PromptMode[]).map(k=><button key={k} onClick={()=>setMode(k)} aria-pressed={mode===k} style={{minHeight:36,borderRadius:999,padding:'0 14px',fontWeight:700,border:'1px solid #0891b2',background:mode===k?'#0a2342':'#fff',color:mode===k?'#fff':'#0a2342'}}>{PROMPT_MODES[k].label}</button>)}</div>
    <div style={{maxWidth:820,margin:'auto',display:'flex',gap:10,alignItems:'flex-end'}}>
     <label style={{flex:1,minWidth:0}}><span style={{position:'absolute',left:-9999}}>Message Dexzy AI</span><textarea rows={1} maxLength={4000} value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}} placeholder="Message Dexzy AI" style={{width:'100%',minHeight:52,maxHeight:140,resize:'vertical',padding:'15px 16px',borderRadius:14,border:'1px solid #94a3b8',fontSize:16,background:'#fff',color:'#0a2342'}}/></label>
     <button onClick={send} disabled={loading||!msg.trim()||!workspaceId} style={{background:'#0a2342',color:'#fff',border:0,minHeight:52,padding:'0 20px',borderRadius:14,fontWeight:800}}>{loading?'Sending':'Send'}</button>
