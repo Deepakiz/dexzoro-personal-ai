@@ -20,7 +20,7 @@ export async function POST(req:Request){
  if(!userResponse.ok)return jsonError('Your login expired. Please login again.',401)
  const user=await userResponse.json().catch(()=>null)
  const userId=typeof user?.id==='string'?user.id:'unknown'
- const now=Date.now();const current=attempts.get(userId)
+ const now=Date.now();if(attempts.size>1000){for(const [k,v] of attempts)if(v.reset<now)attempts.delete(k)}const current=attempts.get(userId)
  if(!current||current.reset<now)attempts.set(userId,{count:1,reset:now+60000})
  else if(current.count>=20)return jsonError('Too many messages. Please wait one minute.',429)
  else current.count++
