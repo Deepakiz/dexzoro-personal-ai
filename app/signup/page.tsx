@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { loginUrl, validateSignup, PASSWORD_MIN_LENGTH, type SignupErrors, type SignupFields } from '../../lib/auth'
+import { friendlyAuthError, loginUrl, normalizeEmail, pasteIntoValue, validateSignup, PASSWORD_MIN_LENGTH, type SignupErrors, type SignupFields } from '../../lib/auth'
 import PasswordField from '../_components/PasswordField'
 
 const inputStyle = (invalid: boolean): React.CSSProperties => ({
@@ -64,7 +64,7 @@ export default function Signup() {
     setLoading(true)
     try {
       const { data, error } = await supabase.auth.signUp({
-        email: fields.email.trim().toLowerCase(),
+        email: normalizeEmail(fields.email),
         password: fields.password,
         options: {
           data: { full_name: fields.name.trim() },
@@ -84,8 +84,13 @@ export default function Signup() {
           setExists(true)
           setError('This email already has an account. Do not create account again. Tap Go to Login below and login with the same email and password.')
         } else {
-          setError(error.message)
+          setError(friendlyAuthError(error.message))
         }
+        return
+      }
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setExists(true)
+        setError('This email already has an account. Do not create account again. Tap Go to Login below and login with the same email and password.')
         return
       }
       if (data.session) {
@@ -141,6 +146,9 @@ export default function Signup() {
             required
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={fields.email}
             onChange={(e) => update('email', e.target.value)}
             onBlur={() => blur('email')}
