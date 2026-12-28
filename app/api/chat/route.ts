@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server'
+import {systemInstruction} from '../../../lib/promptModes'
 const attempts=new Map<string,{count:number;reset:number}>()
 function jsonError(error:string,status:number){return NextResponse.json({error},{status})}
 export async function POST(req:Request){
@@ -25,7 +26,7 @@ export async function POST(req:Request){
  else current.count++
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000)
  try{
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'You are Dexzy AI, the personal AI assistant by DEXZORO Technologies. Be helpful, clear and honest. Use simple English unless the user asks for another language.'}]},contents:[...history,{role:'user',parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1024}})})
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:systemInstruction(body?.mode)}]},contents:[...history,{role:'user',parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1024}})})
   const d=await r.json().catch(()=>null)
   if(!r.ok){console.error('Gemini request failed',r.status,d?.error?.message||'unknown error');return jsonError('AI service is busy. Please try again shortly.',502)}
   const reply=d?.candidates?.[0]?.content?.parts?.map((p:any)=>typeof p?.text==='string'?p.text:'').join('').trim()
