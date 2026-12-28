@@ -6,7 +6,7 @@ import {loginUrl} from '../../lib/auth'
 type Chat={role:'You'|'Dexzy AI';text:string}
 type Conversation={id:string;title:string;updated_at:string}
 export default function Dashboard(){
- const [msg,setMsg]=useState('');const [chat,setChat]=useState<Chat[]>([]);const [loading,setLoading]=useState(false);const [checking,setChecking]=useState(true);const [email,setEmail]=useState('');const [error,setError]=useState('');const [workspaceId,setWorkspaceId]=useState('');const [conversationId,setConversationId]=useState('');const [conversations,setConversations]=useState<Conversation[]>([]);const [historyLoading,setHistoryLoading]=useState(false);const [mode,setMode]=useState<PromptMode>('general');const bottomRef=useRef<HTMLDivElement>(null)
+ const [msg,setMsg]=useState('');const [chat,setChat]=useState<Chat[]>([]);const [loading,setLoading]=useState(false);const [checking,setChecking]=useState(true);const [email,setEmail]=useState('');const [error,setError]=useState('');const [workspaceId,setWorkspaceId]=useState('');const [conversationId,setConversationId]=useState('');const [conversations,setConversations]=useState<Conversation[]>([]);const [historyLoading,setHistoryLoading]=useState(false);const [mode,setMode]=useState<PromptMode>('general');const [copied,setCopied]=useState(-1);const bottomRef=useRef<HTMLDivElement>(null)
 
  async function loadMessages(id:string){
   if(!supabase||!id)return;setHistoryLoading(true);
@@ -38,6 +38,11 @@ export default function Dashboard(){
  }
  useEffect(()=>{let active=true;async function check(){if(!supabase){setError('Login is not configured yet.');setChecking(false);return}const {data}=await supabase.auth.getSession();if(!active)return;if(!data.session){window.location.replace(loginUrl('login-required'));return}setEmail(data.session.user.email||'');await setup(data.session.user);if(active)setChecking(false)}check();const {data:listener}=supabase?.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace(loginUrl('login-required'))})||{data:{subscription:null}};return()=>{active=false;listener.subscription?.unsubscribe()}},[])
  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'})},[chat,loading])
+ async function copyText(text:string,index:number){
+  try{await navigator.clipboard.writeText(text)}
+  catch{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove()}
+  setCopied(index);setTimeout(()=>setCopied(-1),1500)
+ }
  async function logout(){await supabase?.auth.signOut();window.location.replace(loginUrl('logged-out'))}
  function newChat(){setConversationId('');setChat([]);setMsg('');setError('')}
  async function chooseConversation(id:string){setConversationId(id);setChat([]);if(id)await loadMessages(id)}
@@ -101,7 +106,7 @@ export default function Dashboard(){
   <section aria-live="polite" style={{flex:1,width:'100%',maxWidth:820,margin:'0 auto',padding:'20px 16px',boxSizing:'border-box'}}>
    {historyLoading&&<p style={{color:'#475569'}}>Loading history...</p>}
    {!historyLoading&&chat.length===0&&<div style={{textAlign:'center',marginTop:56}}><h1 style={{fontSize:'clamp(30px,7vw,48px)',marginBottom:8}}>How can I help?</h1><p style={{color:'#64748b'}}>Ask anything. Your chat history will be saved securely.</p></div>}
-   {chat.map((c,i)=><div key={i} style={{display:'flex',justifyContent:c.role==='You'?'flex-end':'flex-start'}}><div style={{maxWidth:'88%',background:c.role==='You'?'#0a2342':'#fff',color:c.role==='You'?'#fff':'#0a2342',border:c.role==='You'?'none':'1px solid #bae6fd',borderLeft:c.role==='You'?'none':'5px solid #22d3ee',borderRadius:16,padding:'13px 16px',margin:'8px 0',whiteSpace:'pre-wrap',overflowWrap:'anywhere',boxShadow:'0 6px 20px rgba(10,35,66,.07)'}}><b style={{color:c.role==='You'?'#67e8f9':'#0891b2',fontSize:13}}>{c.role}</b><p style={{margin:'6px 0 0',lineHeight:1.55}}>{c.text}</p></div></div>)}
+   {chat.map((c,i)=><div key={i} style={{display:'flex',justifyContent:c.role==='You'?'flex-end':'flex-start'}}><div style={{maxWidth:'88%',background:c.role==='You'?'#0a2342':'#fff',color:c.role==='You'?'#fff':'#0a2342',border:c.role==='You'?'none':'1px solid #bae6fd',borderLeft:c.role==='You'?'none':'5px solid #22d3ee',borderRadius:16,padding:'13px 16px',margin:'8px 0',whiteSpace:'pre-wrap',overflowWrap:'anywhere',boxShadow:'0 6px 20px rgba(10,35,66,.07)',userSelect:'text',WebkitUserSelect:'text',WebkitTouchCallout:'default'}}><b style={{color:c.role==='You'?'#67e8f9':'#0891b2',fontSize:13}}>{c.role}</b><p style={{margin:'6px 0 0',lineHeight:1.55}}>{c.text}</p><button type="button" onClick={()=>copyText(c.text,i)} aria-label="Copy message" style={{marginTop:8,minHeight:32,padding:'0 12px',borderRadius:8,border:'1px solid #0891b2',background:'transparent',color:c.role==='You'?'#a5f3fc':'#0891b2',fontWeight:700,fontSize:13}}>{copied===i?'Copied':'Copy'}</button></div></div>)}
    {loading&&<p style={{color:'#475569'}}>Dexzy AI is thinking...</p>}
    {error&&<p role="alert" style={{background:'#fff1f2',color:'#9f1239',padding:12,borderRadius:10}}>{error}</p>}
    <div ref={bottomRef}/>
@@ -109,7 +114,7 @@ export default function Dashboard(){
   <div style={{position:'sticky',bottom:0,background:'rgba(244,247,251,.96)',borderTop:'1px solid #dbeafe',padding:'12px 16px calc(12px + env(safe-area-inset-bottom))'}}>
    <div style={{maxWidth:820,margin:'0 auto 10px',display:'flex',gap:8,flexWrap:'wrap'}}>{(Object.keys(PROMPT_MODES) as PromptMode[]).map(k=><button key={k} onClick={()=>setMode(k)} aria-pressed={mode===k} style={{minHeight:36,borderRadius:999,padding:'0 14px',fontWeight:700,border:'1px solid #0891b2',background:mode===k?'#0a2342':'#fff',color:mode===k?'#fff':'#0a2342'}}>{PROMPT_MODES[k].label}</button>)}</div>
    <div style={{maxWidth:820,margin:'auto',display:'flex',gap:10,alignItems:'flex-end'}}>
-    <label style={{flex:1,minWidth:0}}><span style={{position:'absolute',left:-9999}}>Message Dexzy AI</span><textarea rows={1} maxLength={4000} value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}} placeholder="Message Dexzy AI" style={{width:'100%',minHeight:52,maxHeight:140,resize:'vertical',padding:'15px 16px',borderRadius:14,border:'1px solid #94a3b8',fontSize:16,background:'#fff',color:'#0a2342'}}/></label>
+    <label style={{flex:1,minWidth:0}}><span style={{position:'absolute',left:-9999}}>Message Dexzy AI</span><textarea rows={1} maxLength={4000} value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}} placeholder="Message Dexzy AI" style={{width:'100%',minHeight:52,maxHeight:140,resize:'vertical',padding:'15px 16px',borderRadius:14,border:'1px solid #94a3b8',fontSize:16,background:'#fff',color:'#0a2342',userSelect:'text',WebkitUserSelect:'text'}}/></label>
     <button onClick={send} disabled={loading||!msg.trim()||!workspaceId} style={{background:'#0a2342',color:'#fff',border:0,minHeight:52,padding:'0 20px',borderRadius:14,fontWeight:800}}>{loading?'Sending':'Send'}</button>
    </div>
    <p style={{maxWidth:820,margin:'7px auto 0',fontSize:12,color:'#64748b'}}>Enter to send · Shift + Enter for new line · {msg.length}/4,000</p>
