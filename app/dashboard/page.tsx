@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../lib/supabase'
 import {PROMPT_MODES,type PromptMode} from '../../lib/promptModes'
+import {loginUrl} from '../../lib/auth'
 type Chat={role:'You'|'Dexzy AI';text:string}
 type Conversation={id:string;title:string;updated_at:string}
 export default function Dashboard(){
@@ -35,9 +36,9 @@ export default function Dashboard(){
   if(!workspace){setError('Could not prepare your workspace. Chat history may not save.');return}
   setWorkspaceId(workspace.id);await loadConversations(workspace.id)
  }
- useEffect(()=>{let active=true;async function check(){if(!supabase){setError('Login is not configured yet.');setChecking(false);return}const {data}=await supabase.auth.getSession();if(!active)return;if(!data.session){window.location.replace('/login');return}setEmail(data.session.user.email||'');await setup(data.session.user);if(active)setChecking(false)}check();const {data:listener}=supabase?.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace('/login')})||{data:{subscription:null}};return()=>{active=false;listener.subscription?.unsubscribe()}},[])
+ useEffect(()=>{let active=true;async function check(){if(!supabase){setError('Login is not configured yet.');setChecking(false);return}const {data}=await supabase.auth.getSession();if(!active)return;if(!data.session){window.location.replace(loginUrl('login-required'));return}setEmail(data.session.user.email||'');await setup(data.session.user);if(active)setChecking(false)}check();const {data:listener}=supabase?.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace(loginUrl('login-required'))})||{data:{subscription:null}};return()=>{active=false;listener.subscription?.unsubscribe()}},[])
  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'})},[chat,loading])
- async function logout(){await supabase?.auth.signOut();window.location.replace('/login')}
+ async function logout(){await supabase?.auth.signOut();window.location.replace(loginUrl('logged-out'))}
  function newChat(){setConversationId('');setChat([]);setMsg('');setError('')}
  async function chooseConversation(id:string){setConversationId(id);setChat([]);if(id)await loadMessages(id)}
  async function deleteChat(){
@@ -66,10 +67,10 @@ export default function Dashboard(){
    }
    const savedUser=await supabase.from('messages').insert({conversation_id:activeConversation,role:'user',content:m});
    if(savedUser.error)setError('Message sent, but history could not be saved.');
-   const {data}=await supabase.auth.getSession();if(!data.session){window.location.replace('/login');return}
+   const {data}=await supabase.auth.getSession();if(!data.session){window.location.replace(loginUrl('login-required'));return}
    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({message:m,mode,history:previous.map(c=>({role:c.role==='You'?'user':'assistant',content:c.text}))})});
    const d=await r.json().catch(()=>({}));
-   if(r.status===401){window.location.replace('/login');return}
+   if(r.status===401){window.location.replace(loginUrl('login-required'));return}
    if(!r.ok)throw new Error(d.error||'AI reply failed. Please try again.');
    const reply=d.reply||'No reply received. Please try again.';
    setChat(c=>[...c,{role:'Dexzy AI',text:reply}]);
