@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { pasteIntoValue } from '../../lib/auth'
 
 type Props = {
   id: string
@@ -33,6 +34,17 @@ export default function PasswordField({ id, label, value, onChange, onBlur, auto
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onPaste={(e) => {
+            // Allow paste, but strip stray spaces/newlines copied with the password.
+            const text = e.clipboardData.getData('text')
+            if (text !== text.trim() || /[\r\n]/.test(text)) {
+              e.preventDefault()
+              onChange(pasteIntoValue(value, text, e.currentTarget.selectionStart, e.currentTarget.selectionEnd))
+            }
+          }}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           onBlur={onBlur}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
@@ -42,6 +54,8 @@ export default function PasswordField({ id, label, value, onChange, onBlur, auto
             padding: 14,
             border: `1px solid ${error ? '#e11d48' : '#cbd5e1'}`,
             borderRadius: 12,
+            userSelect: 'text',
+            WebkitUserSelect: 'text',
           }}
         />
         <button
