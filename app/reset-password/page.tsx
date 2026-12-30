@@ -27,6 +27,17 @@ export default function ResetPassword() {
       setError(linkError)
       return
     }
+    const earlyParams = new URLSearchParams(window.location.search)
+    const hasToken = earlyParams.has('token_hash') || earlyParams.has('code') || window.location.hash.includes('access_token')
+    if (!hasToken) {
+      // No reset token at all: show expired immediately, do not wait 15s.
+      supabase.auth.getSession().then(({ data }) => {
+        if (!data.session) {
+          setChecking(false)
+          setError('This reset link is expired, already used, or opened in a different browser. Request a new link and open only the latest email link in this same browser.')
+        }
+      })
+    }
     const markReady = () => {
       if (!active) return
       setReady(true)
